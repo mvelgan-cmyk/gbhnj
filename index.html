@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Блокнот події</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600&family=Inter:wght@400;500;600&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --green: #2D6A4F; --pale: #F0FAF4; --light: #B7E4C7;
+    --ink: #1A1A1A; --muted: #6B7280; --line: #E5E7EB; --bg: #F7F9F7;
+    --amber: #F59E0B; --amber-pale: #FFFBEB;
+  }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; }
+
+  /* HEADER */
+  .header { background: var(--green); color: white; padding: 20px 20px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .header-left { }
+  .header-label { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; opacity: .7; margin-bottom: 4px; }
+  .header-title { font-family: 'Unbounded', sans-serif; font-size: 18px; font-weight: 600; }
+  .header-right { display: flex; gap: 8px; }
+  .hbtn { font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 10px; border: none; cursor: pointer; transition: all .15s; white-space: nowrap; }
+  .hbtn-copy { background: rgba(255,255,255,.2); color: white; }
+  .hbtn-copy:hover { background: rgba(255,255,255,.3); }
+  .hbtn-reset { background: rgba(255,255,255,.1); color: rgba(255,255,255,.7); }
+  .hbtn-reset:hover { background: rgba(255,255,255,.2); color: white; }
+
+  /* SETUP */
+  .setup { padding: 20px; max-width: 600px; margin: 0 auto; }
+  .setup-card { background: white; border-radius: 16px; padding: 24px; box-shadow: 0 1px 6px rgba(0,0,0,.07); }
+  .setup-title { font-family: 'Unbounded', sans-serif; font-size: 15px; font-weight: 600; color: var(--ink); margin-bottom: 16px; }
+  .field-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 8px; display: block; }
+  input.field { width: 100%; border: 1.5px solid var(--line); border-radius: 10px; padding: 11px 14px; font-family: 'Inter', sans-serif; font-size: 14px; color: var(--ink); outline: none; background: white; margin-bottom: 16px; }
+  input.field:focus { border-color: var(--green); }
+  textarea.names-field { width: 100%; border: 1.5px solid var(--line); border-radius: 10px; padding: 11px 14px; font-family: 'Inter', sans-serif; font-size: 14px; color: var(--ink); outline: none; resize: none; line-height: 1.7; background: white; }
+  textarea.names-field:focus { border-color: var(--green); }
+  .setup-hint { font-size: 12px; color: var(--muted); margin-top: 6px; margin-bottom: 20px; }
+  .start-btn { width: 100%; font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 600; padding: 13px; border-radius: 12px; border: none; background: var(--green); color: white; cursor: pointer; transition: background .15s; }
+  .start-btn:hover { background: #1B4D3E; }
+
+  /* MAIN */
+  .main { padding: 16px 20px 40px; max-width: 700px; margin: 0 auto; display: none; }
+
+  /* EVENT META */
+  .event-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+  .event-name { font-family: 'Unbounded', sans-serif; font-size: 14px; font-weight: 600; color: var(--green); }
+  .event-date { font-size: 12px; color: var(--muted); }
+  .meta-sep { color: var(--line); }
+  .progress-info { font-size: 12px; color: var(--muted); margin-left: auto; font-weight: 500; }
+
+  /* GENERAL NOTE */
+  .general-block { background: var(--amber-pale); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; border: 1px solid #FDE68A; }
+  .general-label { font-size: 11px; font-weight: 600; color: #78350F; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 8px; }
+  .general-textarea { width: 100%; background: none; border: none; outline: none; font-family: 'Inter', sans-serif; font-size: 13px; color: #78350F; line-height: 1.6; resize: none; }
+  .general-textarea::placeholder { color: #D97706; opacity: .7; }
+
+  /* STUDENT CARDS */
+  .students { display: flex; flex-direction: column; gap: 10px; }
+
+  .student-card { background: white; border-radius: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.06); overflow: hidden; border: 1.5px solid var(--line); transition: border-color .15s; }
+  .student-card.done { border-color: var(--light); }
+  .student-card.active-card { border-color: var(--green); box-shadow: 0 0 0 3px rgba(45,106,79,.1); }
+
+  .card-top { display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; }
+  .card-num { width: 30px; height: 30px; border-radius: 50%; background: var(--line); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--muted); flex-shrink: 0; transition: all .15s; }
+  .student-card.done .card-num { background: var(--light); color: var(--green); }
+  .student-card.active-card .card-num { background: var(--green); color: white; }
+  .card-num-text { }
+  .card-name { font-size: 15px; font-weight: 600; color: var(--ink); flex: 1; }
+  .card-status { font-size: 11px; color: var(--muted); }
+  .student-card.done .card-status { color: var(--green); font-weight: 600; }
+  .card-chevron { color: var(--muted); font-size: 12px; transition: transform .2s; }
+  .student-card.open .card-chevron { transform: rotate(180deg); }
+
+  .card-body { display: none; padding: 0 16px 16px; border-top: 1px solid var(--line); }
+  .student-card.open .card-body { display: block; }
+
+  .note-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-top: 14px; margin-bottom: 6px; }
+  .note-field { width: 100%; border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; font-family: 'Inter', sans-serif; font-size: 13px; color: var(--ink); outline: none; resize: none; line-height: 1.6; background: white; }
+  .note-field:focus { border-color: var(--green); }
+  .note-field::placeholder { color: #D1D5DB; }
+
+  .phrases-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .phrase-chip { font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: 20px; background: var(--pale); color: var(--green); border: none; cursor: pointer; transition: all .15s; }
+  .phrase-chip:hover { background: var(--light); }
+
+  .card-actions { display: flex; gap: 8px; margin-top: 14px; align-items: center; }
+  .mark-done-btn { font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; padding: 8px 16px; border-radius: 10px; border: none; background: var(--green); color: white; cursor: pointer; flex: 1; transition: background .15s; }
+  .mark-done-btn:hover { background: #1B4D3E; }
+  .student-card.done .mark-done-btn { background: var(--pale); color: var(--green); }
+  .next-student-btn { font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500; padding: 8px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: white; color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .next-student-btn:hover { border-color: var(--green); color: var(--green); }
+
+  /* COPY MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 200; display: none; align-items: flex-end; justify-content: center; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: white; border-radius: 20px 20px 0 0; padding: 24px 20px 32px; width: 100%; max-width: 600px; max-height: 80vh; overflow-y: auto; }
+  .modal-title { font-family: 'Unbounded', sans-serif; font-size: 15px; font-weight: 600; color: var(--ink); margin-bottom: 16px; }
+  .modal-content { background: var(--bg); border-radius: 12px; padding: 16px; font-size: 13px; line-height: 1.8; color: var(--ink); white-space: pre-wrap; margin-bottom: 16px; max-height: 40vh; overflow-y: auto; }
+  .modal-btns { display: flex; gap: 10px; }
+  .modal-copy { flex: 1; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; padding: 12px; border-radius: 12px; border: none; background: var(--green); color: white; cursor: pointer; }
+  .modal-close { font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 500; padding: 12px 20px; border-radius: 12px; border: 1.5px solid var(--line); background: white; color: var(--muted); cursor: pointer; }
+
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--green); color: white; font-size: 13px; font-weight: 500; padding: 10px 20px; border-radius: 20px; opacity: 0; transition: all .2s; pointer-events: none; z-index: 300; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="header-label">GoITeens · Інструмент для події</div>
+    <div class="header-title">Блокнот події</div>
+  </div>
+  <div class="header-right" id="headerBtns" style="display:none;">
+    <button class="hbtn hbtn-copy" onclick="showCopyModal()">Копіювати звіт</button>
+    <button class="hbtn hbtn-reset" onclick="confirmReset()">↺</button>
+  </div>
+</div>
+
+<!-- SETUP -->
+<div class="setup" id="setupScreen">
+  <div class="setup-card">
+    <div class="setup-title">Налаштування події</div>
+
+    <label class="field-label">Назва події</label>
+    <input class="field" id="eventName" placeholder="наприклад: Demo Day · Minecraft Junior" />
+
+    <label class="field-label">Дата</label>
+    <input class="field" id="eventDate" type="date" />
+
+    <label class="field-label">Імена учнів</label>
+    <textarea class="names-field" id="namesInput" rows="8" placeholder="Введіть імена учнів — кожне з нового рядка:&#10;&#10;Олена&#10;Дмитро&#10;Марія&#10;Іван&#10;Софія"></textarea>
+    <div class="setup-hint">Порядок можна буде змінити під час події</div>
+
+    <button class="start-btn" onclick="startEvent()">Відкрити блокнот</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main" id="mainScreen">
+
+  <div class="event-meta">
+    <span class="event-name" id="metaName"></span>
+    <span class="meta-sep">·</span>
+    <span class="event-date" id="metaDate"></span>
+    <span class="progress-info" id="metaProgress"></span>
+  </div>
+
+  <div class="general-block">
+    <div class="general-label">⭐ Загальні нотатки до події</div>
+    <textarea class="general-textarea" id="generalNote" rows="2" placeholder="Момент для апеляції до початку курсу, загальний настрій групи, що хочу сказати у фінальному слові..."></textarea>
+  </div>
+
+  <div class="students" id="studentsList"></div>
+
+</div>
+
+<!-- COPY MODAL -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <div class="modal-title">Звіт після події</div>
+    <div class="modal-content" id="modalContent"></div>
+    <div class="modal-btns">
+      <button class="modal-copy" onclick="copyReport()">Копіювати</button>
+      <button class="modal-close" onclick="closeModal()">Закрити</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Скопійовано!</div>
+
+<script>
+const QUICK_PHRASES = [
+  'Сильна ідея',
+  'Чітке пояснення',
+  'Цікаве рішення',
+  'Гарні деталі',
+  'Впевнений виступ',
+  'Власний підхід',
+  'Видно старання',
+  'Несподіваний фінал',
+];
+
+let students = [];
+let eventName = '';
+let eventDate = '';
+
+function startEvent() {
+  const names = document.getElementById('namesInput').value
+    .split('\n').map(n => n.trim()).filter(n => n.length > 0);
+  if (names.length === 0) { alert('Введіть імена учнів'); return; }
+
+  eventName = document.getElementById('eventName').value.trim() || 'Захист проєктів';
+  const rawDate = document.getElementById('eventDate').value;
+  eventDate = rawDate ? new Date(rawDate).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' }) : new Date().toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  students = names.map((name, i) => ({ name, note: '', feedback: '', done: false, open: i === 0 }));
+
+  document.getElementById('setupScreen').style.display = 'none';
+  document.getElementById('mainScreen').style.display = 'block';
+  document.getElementById('headerBtns').style.display = 'flex';
+  document.getElementById('metaName').textContent = eventName;
+  document.getElementById('metaDate').textContent = eventDate;
+
+  render();
+}
+
+function render() {
+  const done = students.filter(s => s.done).length;
+  document.getElementById('metaProgress').textContent = `${done} з ${students.length} виступили`;
+
+  const list = document.getElementById('studentsList');
+  list.innerHTML = students.map((s, i) => `
+    <div class="student-card ${s.done ? 'done' : ''} ${s.open ? 'open active-card' : ''}" id="card${i}">
+      <div class="card-top" onclick="toggleCard(${i})">
+        <div class="card-num">${s.done ? '✓' : i + 1}</div>
+        <div class="card-name">${s.name}</div>
+        <div class="card-status">${s.done ? 'виступив(ла) ✓' : s.open ? 'зараз виступає' : 'очікує'}</div>
+        <div class="card-chevron">▾</div>
+      </div>
+      <div class="card-body">
+        <div class="note-label">Що відзначу після виступу</div>
+        <textarea class="note-field" id="note${i}" rows="2"
+          placeholder="Одна конкретна деталь, яка вразила..."
+          oninput="saveNote(${i}, 'note', this.value)">${s.note}</textarea>
+        <div class="phrases-row">
+          ${QUICK_PHRASES.map(ph => `<button class="phrase-chip" onclick="addPhrase(${i}, '${ph}')">${ph}</button>`).join('')}
+        </div>
+
+        <div class="note-label">Відгук від батьків і групи</div>
+        <textarea class="note-field" id="feedback${i}" rows="2"
+          placeholder="Що написали в чаті, що запитали батьки..."
+          oninput="saveNote(${i}, 'feedback', this.value)">${s.feedback}</textarea>
+
+        <div class="card-actions">
+          <button class="mark-done-btn" onclick="toggleDone(${i})">
+            ${s.done ? '✓ Виступив(ла)' : 'Позначити як виступив(ла)'}
+          </button>
+          ${i < students.length - 1 ? `<button class="next-student-btn" onclick="goNext(${i})">Наступний →</button>` : ''}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleCard(i) {
+  students[i].open = !students[i].open;
+  render();
+  if (students[i].open) {
+    setTimeout(() => {
+      const card = document.getElementById(`card${i}`);
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 50);
+  }
+}
+
+function saveNote(i, field, val) {
+  students[i][field] = val;
+}
+
+function addPhrase(i, phrase) {
+  const field = document.getElementById(`note${i}`);
+  const current = students[i].note;
+  students[i].note = current ? current + (current.endsWith(' ') ? '' : ' ') + phrase : phrase;
+  field.value = students[i].note;
+  field.focus();
+}
+
+function toggleDone(i) {
+  students[i].done = !students[i].done;
+  render();
+}
+
+function goNext(i) {
+  if (students[i].done === false) students[i].done = true;
+  students[i].open = false;
+  if (i + 1 < students.length) {
+    students[i + 1].open = true;
+  }
+  render();
+  setTimeout(() => {
+    const next = document.getElementById(`card${i + 1}`);
+    if (next) next.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 50);
+}
+
+function buildReport() {
+  const general = document.getElementById('generalNote').value.trim();
+  let lines = [`📋 ${eventName} · ${eventDate}\n`];
+  if (general) lines.push(`Загальні нотатки: ${general}\n`);
+  lines.push('───────────────────');
+  students.forEach((s, i) => {
+    lines.push(`\n${i + 1}. ${s.name} ${s.done ? '✓' : '(не виступив)'}`);
+    if (s.note) lines.push(`   Відзначити: ${s.note}`);
+    if (s.feedback) lines.push(`   Відгуки: ${s.feedback}`);
+    if (!s.note && !s.feedback) lines.push('   —');
+  });
+  const doneCount = students.filter(s => s.done).length;
+  lines.push(`\n───────────────────`);
+  lines.push(`Виступили: ${doneCount} з ${students.length}`);
+  return lines.join('\n');
+}
+
+function showCopyModal() {
+  document.getElementById('modalContent').textContent = buildReport();
+  document.getElementById('modal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('show');
+}
+
+function copyReport() {
+  navigator.clipboard.writeText(buildReport()).then(() => {
+    closeModal();
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2000);
+  });
+}
+
+function confirmReset() {
+  if (confirm('Скинути всі нотатки і почати заново?')) {
+    document.getElementById('mainScreen').style.display = 'none';
+    document.getElementById('headerBtns').style.display = 'none';
+    document.getElementById('setupScreen').style.display = 'block';
+    document.getElementById('namesInput').value = '';
+    document.getElementById('eventName').value = '';
+    document.getElementById('generalNote').value = '';
+    students = [];
+  }
+}
+
+// Автозаповнення дати
+document.getElementById('eventDate').value = new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>
